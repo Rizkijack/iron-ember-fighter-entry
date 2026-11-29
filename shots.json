@@ -1,0 +1,6 @@
+[
+  { "name": "1-arena.jpg", "query": "?shot=fight" },
+  { "name": "2-clash.jpg", "query": "?shot=hit" },
+  { "name": "3-title.jpg", "query": "?shot=title" },
+  { "name": "4-victory.jpg", "query": "?shot=ko" }
+]
