@@ -1,9 +1,12 @@
 // IRON & EMBER — one fighter's state machine, movement and collision geometry.
 // One job: advance a single fighter by one frame given an intent and the opponent's position.
+// v2: hurtbox, hitbox and knockback all derive from RULES.scale so the enlarged
+// artwork and the rules agree on where a blow actually lands.
 (function (root) {
   'use strict';
   const IF = (root.IF = root.IF || {});
   const { RULES } = IF.CONFIG;
+  const S = RULES.scale;
 
   const STATES = { IDLE: 'idle', WALK: 'walk', JUMP: 'jump', ATTACK: 'attack', BLOCK: 'block', HITSTUN: 'hitstun', KO: 'ko' };
 
@@ -11,7 +14,7 @@
     constructor(def, side) {
       this.def = def;
       this.side = side;                 // 'p1' starts on the left, 'p2' on the right
-      this.reset(side === 'p1' ? 250 : RULES.stageWidth - 250);
+      this.reset(side === 'p1' ? RULES.startLeft : RULES.startRight);
     }
 
     reset(x) {
@@ -22,7 +25,7 @@
       this.hp = 100;
       this.state = STATES.IDLE;
       this.frame = 0;                   // frames in current state
-      this.attack = null;              // { move, name, t }
+      this.attack = null;               // { move, name, t }
       this.hitstun = 0;
       this.blockstun = 0;
       this.hitThisSwing = false;
@@ -38,8 +41,8 @@
     }
 
     hurtbox() {
-      const w = this.def.id === 'iron' ? 46 : 34;
-      const h = this.def.id === 'iron' ? 108 : 96;
+      const w = (this.def.id === 'iron' ? 46 : 36) * S;
+      const h = (this.def.id === 'iron' ? 126 : 132) * S;
       return { x: this.x - w / 2, y: this.y - h, w, h };
     }
 
@@ -47,10 +50,10 @@
       if (this.state !== STATES.ATTACK || !this.attack) return null;
       const m = this.attack.move;
       if (this.attack.t < m.startup || this.attack.t >= m.startup + m.active) return null;
-      const h = 26;
-      const reach = m.reach;
-      const x = this.facing === 1 ? this.x + 20 : this.x - 20 - reach;
-      return { x, y: this.y - 78, w: reach, h };
+      const reach = m.reach * S;
+      const h = 30 * S;
+      const x = this.facing === 1 ? this.x + 20 * S : this.x - 20 * S - reach;
+      return { x, y: this.y - 82 * S, w: reach, h };
     }
 
     startAttack(kind) {
@@ -66,23 +69,24 @@
       const scaled = Math.max(RULES.minDamage, Math.round(move.damage * Math.pow(RULES.comboScaling, this.combo)));
       this.combo++;
       this.hp = Math.max(0, this.hp - (blocked ? Math.max(1, Math.round(scaled * 0.25)) : scaled));
-      this.flash = blocked ? 4 : 8;
+      this.flash = blocked ? 5 : 9;
       const dir = this.x >= fromX ? 1 : -1;
       if (blocked) {
         this.blockstun = move.blockstun;
-        this.x += dir * move.push * 0.4;
+        this.x += dir * move.push * S * 0.4;
       } else {
         this.state = STATES.HITSTUN;
         this.hitstun = move.hitstun;
         this.frame = 0;
-        this.x += dir * move.push;
+        this.x += dir * move.push * S;
       }
       if (this.hp <= 0) {
         this.state = STATES.KO;
         this.hitstun = 0;
-        this.vy = -9;
+        this.vy = -12;
         this.facing = -dir;
       }
+      this.x = Math.max(60, Math.min(RULES.stageWidth - 60, this.x));
       return scaled;
     }
 
@@ -149,7 +153,7 @@
       } else if (this.landed) {
         this.state = STATES.IDLE;
       }
-      this.x = Math.max(40, Math.min(RULES.stageWidth - 40, this.x));
+      this.x = Math.max(60, Math.min(RULES.stageWidth - 60, this.x));
       this.frame++;
     }
   }

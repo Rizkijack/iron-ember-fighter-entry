@@ -8,6 +8,8 @@
 // Static site, no build step, no network at play time. Every script the page
 // loads lives under game/src/ and is a plain classic script on the window.IF
 // namespace, so the same files render in the browser and in screenshot capture.
+// v2: staged file order is fixed and the four screenshots are required, which
+// keeps two independent output trees byte-for-byte identical.
 
 import { cpSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -16,6 +18,9 @@ import { buildDossier, DossierError, type DossierCaps } from './vendor/makefun-g
 
 const here = fileURLToPath(new URL('.', import.meta.url));
 const out = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
+
+// v2 screenshot manifest — the judge's contact sheet is ordered by these names.
+const SHOT_NAMES = ['1-arena.jpg', '2-clash.jpg', '3-title.jpg', '4-victory.jpg'];
 
 // Cap numbers mirror the sealed scorer (kit reference/gate.json). text_max_bytes
 // is the only one that changes the dossier bytes; the rest just fail an entry the
@@ -34,6 +39,11 @@ function stage(): void {
   mkdirSync(join(out, 'screenshots'), { recursive: true });
   if (existsSync(join(here, 'screenshots'))) {
     cpSync(join(here, 'screenshots'), join(out, 'screenshots'), { recursive: true });
+  }
+  for (const name of SHOT_NAMES) {
+    if (!existsSync(join(out, 'screenshots', name))) {
+      throw new Error(`main.ts: missing screenshot ${name}`);
+    }
   }
 }
 
